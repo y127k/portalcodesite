@@ -1,0 +1,61 @@
+@charset "UTF-8";
+
+body {
+  margin: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+fieldset {
+  margin: 20px 0 0 20px;
+  padding: 10px 16px 16px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+legend {
+  border-bottom: 2px solid black;
+}
+
+#portalcode-input,
+#search-btn,
+#addressResult {
+  font-size: 16px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  vertical-align: bottom;
+  border: 1px solid #ccc;
+  height: 46px;
+  border-radius: 3px;
+}
+
+#portalcode-input {
+  width: 300px;
+}
+
+#search-btn {
+  background-color: #ccc;
+  cursor: pointer;
+}
+
+#search-btn:hover {
+  background-color: #a3a2a2;
+}
+
+#search-btn:active {
+  background-color: #949393;
+}
+
+i {
+  font-size: 2rem;
+  color: #ccc;
+}
+
+#addressResult {
+  width: 370px;
+  height: 80px;
+}
