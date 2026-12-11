@@ -1,74 +1,83 @@
 'use strict';
 
-const portalInput = document.getElementById('portalcode-input');
+const portalcodeInput = document.getElementById("portalcode-input");
+const searchBtn = document.getElementById("search-btn");
+const addressResult = document.getElementById("addressResult");
 
-portalInput.addEventListener('input', function() {
-    // まず数字以外の文字をすべて削除して数字だけにする
-    let nums = this.value.replace(/[^0-9]/g, '');
-    
-    // 3文字目以降の場合、自動でハイフンを挟む
-    if (nums.length > 3) {
-        this.value = nums.slice(0, 3) + '-' + nums.slice(3, 7);
-    } else {
-        this.value = nums;
+// 検索ボタンをクリックしたとき
+searchBtn.addEventListener("click", async (event) => {
+
+  // formの送信を防ぐ
+  event.preventDefault();
+
+  // 入力された郵便番号の前後の空白を取り除く
+  let postalCode = portalcodeInput.value.trim();
+
+  // 空欄チェック
+  if (postalCode === "") {
+    addressResult.textContent = "郵便番号を入力してください。";
+    return;
+  }
+
+  // 半角数字とハイフン以外が含まれていないか確認
+  if (!/^[0-9-]+$/.test(postalCode)) {
+    addressResult.textContent = "半角数字で入力してください。";
+    return;
+  }
+
+  // ハイフンを取り除く
+  postalCode = postalCode.replace(/-/g, "");
+
+  // 7桁チェック
+  if (!/^[0-9]{7}$/.test(postalCode)) {
+    addressResult.textContent = "郵便番号は7桁で入力してください。";
+    return;
+  }
+
+  // ハイフンを付ける
+  const formattedPostalCode =
+    postalCode.slice(0, 3) + "-" + postalCode.slice(3);
+
+  // 入力欄にもハイフン付きで反映
+  portalcodeInput.value = formattedPostalCode;
+
+  try {
+
+    // APIにアクセス
+    const response = await fetch(
+      `https://zipcloud.ibsnet.co.jp/api/search?zipcode=${postalCode}`
+    );
+
+    // 通信エラーの確認
+    if (!response.ok) {
+      throw new Error("通信に失敗しました");
     }
-});
 
+    // JSONに変換
+    const data = await response.json();
 
-// ●リクエストURLとパラメータ（注文書）を準備する
-document.getElementById('search-btn').addEventListener('click', () => {
-  // 1. 入力された郵便番号を取得
-  const zipInputValue = document.getElementById('portalcode-input').value;
+    // 住所が見つからなかった場合
+    if (data.results === null) {
+      addressResult.textContent = "該当する住所が見つかりませんでした。";
+      return;
+    }
 
-  // 2. リクエストURLとパラメータを合体させる
-  const requestUrl = `https://zipcloud.ibsnet.co.jp/api/search{zipInputValue}`;
-  
-  // 次のステップへ...
-  fetchAddress(requestUrl);
-});
+    // 住所を取得
+    const result = data.results[0];
 
+    const address =
+      result.address1 +
+      result.address2 +
+      result.address3;
 
-// ●APIにデータをリクエストする（Fetch API）
-function fetchAddress(requestUrl) {
-  fetch(requestUrl)
-    .then(response => response.json()) // 届いたデータをJavaScriptで読める形（JSON）にする
-    .then(data => {
-      // 【ステップ4＆5】データの中身をチェックする
-      handleResponse(data);
-    })
-    .catch(error => {
-      // 通信自体が失敗したときのエラー処理
-      alert('通信エラーが発生しました。ネットワーク環境を確認してください。');
-    });
-}
+    // 住所を表示
+    addressResult.textContent = address;
 
+  } catch (error) {
 
-// ●レンスポンスフィールドを解析する
-// ●画面に表示する ＆ エラー処理
-// APIから返ってくるデータ（レスポンスフィールド）には、以下のような名前で住所が入っています。
-// • status: 成功したら 200 が入る
-// • results: 住所データの配列（address1が都道府県、address2が市区町村、address3が町域名）
-// 届いたデータが正常なら画面に住所を出し、存在しない郵便番号だった場合はエラーとして処理します。
-function handleResponse(data) {
-  const resultDiv = document.getElementById('addressResult');
-  resultDiv.textContent = ''; // 前回の結果をクリア
+    console.error("エラーが発生しました:", error);
+    addressResult.textContent = "住所の取得に失敗しました。";
 
-  // エラー処理：API側でエラー（ステータスが200以外）が発生した場合
-  if (data.status !== 200) {
-    resultDiv.textContent = `エラー: ${data.message}`;
-    return;
   }
 
-  // エラー処理：入力された郵便番号が存在しなかった場合（resultsが空っぽ）
-  if (data.results === null) {
-    resultDiv.textContent = '該当する住所が見つかりませんでした。';
-    return;
-  }
-
-  // 正常にデータが届いた場合、レスポンスフィールドから住所を取り出して結合
-  const addressData = data.results[0];
-  const fullAddress = `${addressData.address1}${addressData.address2}${addressData.address3}`;
-
-  // 画面に表示
-  resultDiv.textContent = `住所：${fullAddress}`;
-}
+});
